@@ -4,6 +4,8 @@ if(!defined('IN_DISCUZ')) {
 	exit('Access Denied');
 }
 
+require_once __DIR__.'/SyncProgress.php';
+
 final class aih_ucenter_sync {
 	private const ENDPOINT = 'api/uc.php';
 	private const CONTINUATION = 'api/discuz-sync-next.php';
@@ -27,6 +29,7 @@ final class aih_ucenter_sync {
 				'ucenter_url' => trim($settings['ucenter_url'] ?? ''),
 				'rest_app_id' => trim($settings['rest_app_id'] ?? ''),
 				'rest_secret' => $local['rest_secret'] ?? '',
+				'sync_background' => trim($settings['sync_background'] ?? ''),
 				'callbacks' => self::callbackList(
 					preg_split('/\\R/', trim($settings['callback_urls'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)
 				),
@@ -88,7 +91,12 @@ final class aih_ucenter_sync {
 		}
 		$path = $message['path'];
 		$targets = self::targets(self::scripts($config, $message['logout'] ? null : $message['uid']), $config['callbacks']);
-		self::advance(array_values($targets), $path);
+		$targets = array_values($targets);
+		$progress = AIHUCenterSyncProgress::begin(
+			self::origin(getglobal('siteurl')), (string)getglobal('setting/bbname'), $config['callbacks'],
+			$targets, $message['logout'] ? null : (string)getglobal('username')
+		);
+		self::advance($targets, $path, $progress);
 	}
 
 	public static function continueFlow(): void {
@@ -111,36 +119,70 @@ final class aih_ucenter_sync {
 			self::denied();
 		}
 		$state = json_decode($data['data'], true, flags: JSON_THROW_ON_ERROR);
-		self::advance($state['targets'], $state['path']);
+		$progress = $state['progress'] ?? null;
+		if($progress !== null) {
+			AIHUCenterSyncProgress::consume($progress, $_GET['uc_result'] ?? null, $_GET['uc_site'] ?? null);
+		}
+		self::advance($state['targets'], $state['path'], $progress);
 	}
 
-	private static function advance(array $targets, string $path): void {
+	private static function advance(array $targets, string $path, ?array $progress): void {
 		$target = array_shift($targets);
+		$view = $progress === null ? [] : AIHUCenterSyncProgress::next($progress, $target);
 		if($target === null) {
+			if($progress !== null) {
+				self::hop($path, '', $path, $view);
+			}
 			self::redirect($path);
 		}
-		if(!$targets) {
-			self::hop($target, $path);
+		if(!$targets && $progress === null) {
+			self::hop($target, $path, $path, []);
 		}
 		$key = self::CACHE_PREFIX.bin2hex(random_bytes(12));
-		if(!self::store($key, json_encode(['targets' => $targets, 'path' => $path], JSON_THROW_ON_ERROR))) {
+		if(!self::store($key, json_encode(['targets' => $targets, 'path' => $path, 'progress' => $progress], JSON_THROW_ON_ERROR))) {
 			self::redirect($path);
 		}
 		dsetcookie(self::COOKIE, self::seal(['key' => $key, 'uid' => (int)getglobal('uid')]), self::TTL, 1, true);
 		$base = parse_url(getglobal('siteurl'), PHP_URL_PATH) ?: '/';
-		self::hop($target, $base.self::CONTINUATION);
+		self::hop($target, $base.self::CONTINUATION, $path, $view);
 	}
 
-	private static function hop(string $target, string $path): void {
-		parse_str(parse_url($target, PHP_URL_QUERY), $query);
-		$query['return_path'] = $path;
-		$query['_ucenter_direct'] = '1';
-		$url = self::origin($target).parse_url($target, PHP_URL_PATH).'?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+	private static function hop(string $target, string $path, string $destination, array $progress): void {
+		$url = $target;
+		if($path !== '') {
+			parse_str(parse_url($target, PHP_URL_QUERY), $query);
+			$query['return_path'] = $path;
+			$query['_ucenter_direct'] = '1';
+			$url = self::origin($target).parse_url($target, PHP_URL_PATH).'?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+		}
+		$base = (string)getglobal('siteurl');
+		$background = self::backgroundPath(self::config()['sync_background'] ?? '', $base)
+			?? rtrim((string)parse_url($base, PHP_URL_PATH), '/').'/plugin.php?id=aih_ucenter_sync:background';
+		$siteName = (string)getglobal('setting/bbname');
 		header('Referrer-Policy: origin');
 		header('Content-Type: text/html; charset=utf-8');
-		echo '<!doctype html><meta charset="utf-8"><a id="sync" href="'.htmlspecialchars($url, ENT_QUOTES, 'UTF-8').'">Continue</a>';
-		echo '<script>window.location.replace(document.getElementById("sync").href);</script>';
+		echo AIHUCenterSyncProgress::page(__DIR__.'/sync-progress.html',
+			$url, $destination, $siteName, $background, $progress);
+
 		exit;
+	}
+
+	public static function backgroundPath(string $value, string $base): ?string
+	{
+	    $value = trim($value);
+	    if ($value === '' || strlen($value) > 2048 || str_starts_with($value, '//')
+	        || str_contains($value, '\\') || preg_match('/[\x00-\x20\x7f]/', $value)) {
+	        return null;
+	    }
+	    $parts = parse_url($value);
+	    if ($parts === false || empty($parts['path']) && empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])) {
+	        return null;
+	    }
+	    if (isset($parts['scheme'])) {
+	        return strtolower($parts['scheme']) === 'https' && !empty($parts['host'])
+	            && filter_var($value, FILTER_VALIDATE_URL) !== false ? $value : null;
+	    }
+	    return str_starts_with($value, '/') ? $value : rtrim($base, '/').'/'.$value;
 	}
 
 	private static function receive(array $config): void {
@@ -193,12 +235,12 @@ final class aih_ucenter_sync {
 		} else {
 			self::denied();
 		}
-		self::redirect($origin.$path);
+		self::redirect(AIHUCenterSyncProgress::report($origin, $path, 'done', (string)getglobal('setting/bbname')));
 	}
 
 	private static function declineLogin(string $origin, string $path): void {
 		if(($_GET['_ucenter_direct'] ?? '') === '1' && preg_match('~^/(?:api/ucenter-sync-next\?flow=[a-f0-9]{32,48}|user/ucenter/sync/next/[a-f0-9]{32}|api/discuz-sync-next\.php)$~D', $path)) {
-			self::redirect($origin.$path);
+			self::redirect(AIHUCenterSyncProgress::report($origin, $path, 'failed', (string)getglobal('setting/bbname')));
 		}
 		self::denied();
 	}

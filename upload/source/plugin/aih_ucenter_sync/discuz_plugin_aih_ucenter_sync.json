@@ -10,7 +10,7 @@
       "datatables": "",
       "directory": "aih_ucenter_sync/",
       "copyright": "AI Hobbyist",
-      "version": "1.0.3",
+      "version": "1.0.5",
       "__modules": [
         {
           "name": "aih_ucenter_sync",
@@ -69,6 +69,15 @@
         "title": "外部注册地址",
         "description": "仅支持 HTTPS 地址。仅用于普通游客注册页面跳转，保留验证和激活流程。",
         "variable": "external_registration_url",
+        "type": "text",
+        "value": "",
+        "extra": ""
+      },
+      {
+        "displayorder": "5",
+        "title": "同步跳转背景",
+        "description": "可选，填写完整 HTTPS 图片地址或站内相对路径；留空时使用插件内置背景图。",
+        "variable": "sync_background",
         "type": "text",
         "value": "",
         "extra": ""
