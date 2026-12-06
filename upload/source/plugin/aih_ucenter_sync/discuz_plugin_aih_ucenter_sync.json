@@ -10,7 +10,7 @@
       "datatables": "",
       "directory": "aih_ucenter_sync/",
       "copyright": "AI Hobbyist",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "__modules": [
         {
           "name": "aih_ucenter_sync",
@@ -48,15 +48,6 @@
       },
       {
         "displayorder": "2",
-        "title": "传统应用 ID",
-        "description": "可选。留空时沿用 Discuz 默认设置。",
-        "variable": "legacy_app_id",
-        "type": "text",
-        "value": "",
-        "extra": ""
-      },
-      {
-        "displayorder": "3",
         "title": "REST 应用 ID",
         "description": "可选。留空时沿用 Discuz 默认设置。",
         "variable": "rest_app_id",
@@ -65,7 +56,7 @@
         "extra": ""
       },
       {
-        "displayorder": "4",
+        "displayorder": "3",
         "title": "启用外部注册跳转",
         "description": "开启后仅对普通游客注册页面生效，保留验证和激活流程。",
         "variable": "external_registration_enabled",
@@ -74,7 +65,7 @@
         "extra": ""
       },
       {
-        "displayorder": "5",
+        "displayorder": "4",
         "title": "外部注册地址",
         "description": "仅支持 HTTPS 地址。仅用于普通游客注册页面跳转，保留验证和激活流程。",
         "variable": "external_registration_url",

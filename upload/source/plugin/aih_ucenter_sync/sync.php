@@ -5,7 +5,7 @@ if(!defined('IN_DISCUZ')) {
 }
 
 final class aih_ucenter_sync {
-	private const ENDPOINT = 'api/discuz-sync.php';
+	private const ENDPOINT = 'api/uc.php';
 	private const CONTINUATION = 'api/discuz-sync-next.php';
 	private const TTL = 60;
 	private const CACHE_PREFIX = 'dzsync:';
@@ -25,9 +25,7 @@ final class aih_ucenter_sync {
 			$local = is_file($localFile) ? require $localFile : [];
 			$config = [
 				'ucenter_url' => trim($settings['ucenter_url'] ?? ''),
-				'legacy_app_id' => (int)($settings['legacy_app_id'] ?? 0),
 				'rest_app_id' => trim($settings['rest_app_id'] ?? ''),
-				'legacy_key' => $local['legacy_key'] ?? '',
 				'rest_secret' => $local['rest_secret'] ?? '',
 				'callbacks' => self::callbackList(
 					preg_split('/\\R/', trim($settings['callback_urls'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)
@@ -147,7 +145,7 @@ final class aih_ucenter_sync {
 
 	private static function receive(array $config): void {
 		$code = $_GET['code'] ?? null;
-		$key = $config['legacy_key'] ?: UC_KEY;
+		$key = UC_KEY;
 		if(!is_string($code) || strlen($code) > 4096 || $key === '' || !self::canonicalCode($code)) {
 			self::denied();
 		}
@@ -263,7 +261,7 @@ final class aih_ucenter_sync {
 		$url = rtrim($config['ucenter_url'] ?: ($account['url'] ?? UC_API), '/');
 		$appId = $config['rest_app_id'] ?: ($account['appid'] ?? '');
 		$secret = $config['rest_secret'] ?: ($account['secret'] ?? '');
-		$legacyId = (int)($config['legacy_app_id'] ?: UC_APPID);
+		$legacyId = (int)UC_APPID;
 		if(!self::origin($url) || str_contains($url, '?') || !$appId || !$secret || $legacyId <= 0 || !function_exists('curl_init')) {
 			return '';
 		}

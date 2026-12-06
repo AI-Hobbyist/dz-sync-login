@@ -4,8 +4,7 @@ if(!defined('IN_DISCUZ')) {
 	exit('Access Denied');
 }
 
-// Optional overrides. Copy to config.local.php only when credentials differ from Discuz settings.
+// Optional REST override. The traditional application always uses Discuz's UC_APPID and UC_KEY.
 return [
-	'legacy_key' => '',
 	'rest_secret' => '',
 ];
