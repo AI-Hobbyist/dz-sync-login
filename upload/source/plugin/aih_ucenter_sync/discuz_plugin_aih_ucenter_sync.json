@@ -1,0 +1,79 @@
+{
+  "Title": "Discuz! Plugin",
+  "Data": {
+    "plugin": {
+      "available": "1",
+      "adminid": "1",
+      "name": "AIH UCenter Sync",
+      "identifier": "aih_ucenter_sync",
+      "description": "UCenter signed browser synchronization",
+      "datatables": "",
+      "directory": "aih_ucenter_sync/",
+      "copyright": "AI Hobbyist",
+      "version": "1.0.0",
+      "__modules": [
+        {
+          "name": "aih_ucenter_sync",
+          "type": "11",
+          "adminid": "0",
+          "displayorder": "0"
+        },
+        {
+          "name": "aih_ucenter_sync",
+          "type": "28",
+          "adminid": "0",
+          "displayorder": "0"
+        }
+      ]
+    },
+    "version": "X5.0",
+    "var": [
+      {
+        "displayorder": "0",
+        "title": "账号映射方式",
+        "description": "选择 Discuz 与 UCenter 账号的对应方式。",
+        "variable": "identity",
+        "type": "select",
+        "value": "shared_uid",
+        "extra": "shared_uid = 共享 UID\nbound = 绑定关系"
+      },
+      {
+        "displayorder": "1",
+        "title": "同步回调地址",
+        "description": "每行填写一个完整的 HTTPS 回调地址，不能包含查询参数。",
+        "variable": "callback_urls",
+        "type": "textarea",
+        "value": "",
+        "extra": ""
+      },
+      {
+        "displayorder": "2",
+        "title": "UCenter 地址",
+        "description": "可选。留空时沿用 Discuz 默认 UCenter 设置。",
+        "variable": "ucenter_url",
+        "type": "text",
+        "value": "",
+        "extra": ""
+      },
+      {
+        "displayorder": "3",
+        "title": "传统应用 ID",
+        "description": "可选。留空时沿用 Discuz 默认设置。",
+        "variable": "legacy_app_id",
+        "type": "text",
+        "value": "",
+        "extra": ""
+      },
+      {
+        "displayorder": "4",
+        "title": "REST 应用 ID",
+        "description": "可选。留空时沿用 Discuz 默认设置。",
+        "variable": "rest_app_id",
+        "type": "text",
+        "value": "",
+        "extra": ""
+      }
+    ],
+    "intro": "UCenter browser login and logout with first-login member provisioning."
+  }
+}
