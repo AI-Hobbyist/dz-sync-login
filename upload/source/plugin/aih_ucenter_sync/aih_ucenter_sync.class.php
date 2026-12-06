@@ -8,6 +8,33 @@ class plugin_aih_ucenter_sync_member {
 	private int $initialUid = 0;
 	private int $logoutUid = 0;
 
+	public function register(): void {
+		if(defined('IN_RESTFUL') || getglobal('uid') || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET'
+			|| array_diff(array_keys($_GET), ['app', 'mod', 'mobile', 'referer'])) {
+			return;
+		}
+
+		$settings = getglobal('cache/plugin/aih_ucenter_sync') ?? [];
+		if(($settings['external_registration_enabled'] ?? '0') !== '1') {
+			return;
+		}
+		$url = trim($settings['external_registration_url'] ?? '');
+		if(strlen($url) > 2048 || str_contains($url, '\\') || filter_var($url, FILTER_VALIDATE_URL) === false) {
+			return;
+		}
+		$target = parse_url($url);
+		$site = parse_url((string)getglobal('siteurl'));
+		if(strtolower($target['scheme']) !== 'https' || isset($target['user']) || isset($target['pass'])
+			|| (strcasecmp($target['host'], $site['host'] ?? '') === 0 && ($target['port'] ?? 443) === ($site['port'] ?? 443))) {
+			return;
+		}
+
+		header('Cache-Control: no-store');
+		header('Referrer-Policy: no-referrer');
+		header('Location: '.$url, true, 302);
+		exit;
+	}
+
 	public function logging(): void {
 		$this->initialUid = (int)getglobal('uid');
 		if(($_GET['action'] ?? '') === 'logout' && ($_GET['formhash'] ?? '') === getglobal('formhash')) {
