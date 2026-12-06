@@ -10,7 +10,7 @@
       "datatables": "",
       "directory": "aih_ucenter_sync/",
       "copyright": "AI Hobbyist",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "__modules": [
         {
           "name": "aih_ucenter_sync",
@@ -30,15 +30,6 @@
     "var": [
       {
         "displayorder": "0",
-        "title": "账号映射方式",
-        "description": "选择 Discuz 与 UCenter 账号的对应方式。",
-        "variable": "identity",
-        "type": "select",
-        "value": "shared_uid",
-        "extra": "shared_uid = 共享 UID\nbound = 绑定关系"
-      },
-      {
-        "displayorder": "1",
         "title": "同步回调地址",
         "description": "每行填写一个完整的 HTTPS 回调地址，不能包含查询参数。",
         "variable": "callback_urls",
@@ -47,7 +38,7 @@
         "extra": ""
       },
       {
-        "displayorder": "2",
+        "displayorder": "1",
         "title": "UCenter 地址",
         "description": "可选。留空时沿用 Discuz 默认 UCenter 设置。",
         "variable": "ucenter_url",
@@ -56,7 +47,7 @@
         "extra": ""
       },
       {
-        "displayorder": "3",
+        "displayorder": "2",
         "title": "传统应用 ID",
         "description": "可选。留空时沿用 Discuz 默认设置。",
         "variable": "legacy_app_id",
@@ -65,7 +56,7 @@
         "extra": ""
       },
       {
-        "displayorder": "4",
+        "displayorder": "3",
         "title": "REST 应用 ID",
         "description": "可选。留空时沿用 Discuz 默认设置。",
         "variable": "rest_app_id",
@@ -74,7 +65,7 @@
         "extra": ""
       },
       {
-        "displayorder": "5",
+        "displayorder": "4",
         "title": "启用外部注册跳转",
         "description": "开启后仅对普通游客注册页面生效，保留验证和激活流程。",
         "variable": "external_registration_enabled",
@@ -83,7 +74,7 @@
         "extra": ""
       },
       {
-        "displayorder": "6",
+        "displayorder": "5",
         "title": "外部注册地址",
         "description": "仅支持 HTTPS 地址。仅用于普通游客注册页面跳转，保留验证和激活流程。",
         "variable": "external_registration_url",
@@ -92,6 +83,7 @@
         "extra": ""
       }
     ],
+    "checkfile": "check.php",
     "intro": "UCenter browser login and logout with first-login member provisioning."
   }
 }

@@ -18,10 +18,12 @@ final class aih_ucenter_sync {
 				loadcache('plugin');
 			}
 			$settings = getglobal('cache/plugin/aih_ucenter_sync') ?? [];
+			if(($settings['identity'] ?? 'shared_uid') !== 'shared_uid') {
+				return $config = [];
+			}
 			$localFile = __DIR__.'/config.local.php';
 			$local = is_file($localFile) ? require $localFile : [];
 			$config = [
-				'identity' => $settings['identity'] ?? 'shared_uid',
 				'ucenter_url' => trim($settings['ucenter_url'] ?? ''),
 				'legacy_app_id' => (int)($settings['legacy_app_id'] ?? 0),
 				'rest_app_id' => trim($settings['rest_app_id'] ?? ''),
@@ -41,8 +43,7 @@ final class aih_ucenter_sync {
 			return '';
 		}
 		loaducenter();
-		$uid = self::ucUid($forumUid, $config);
-		if(!$uid) {
+		if(UC_STANDALONE) {
 			return '';
 		}
 		$siteUrl = getglobal('siteurl');
@@ -64,7 +65,7 @@ final class aih_ucenter_sync {
 			$path = null;
 		}
 		$path ??= $base;
-		$ticket = self::seal(['forum_uid' => $logout ? 0 : $forumUid, 'uid' => $uid, 'logout' => $logout, 'path' => $path]);
+		$ticket = self::seal(['forum_uid' => $logout ? 0 : $forumUid, 'uid' => $forumUid, 'logout' => $logout, 'path' => $path]);
 		return $siteUrl.self::ENDPOINT.'?start='.rawurlencode($ticket);
 	}
 
@@ -73,7 +74,7 @@ final class aih_ucenter_sync {
 		loaducenter();
 		header('Cache-Control: no-store');
 		header('Referrer-Policy: no-referrer');
-		if(!$config || !getglobal('config/security/authkey')) {
+		if(!$config || UC_STANDALONE || !getglobal('config/security/authkey')) {
 			self::denied();
 		}
 		if(isset($_GET['start'])) {
@@ -95,7 +96,8 @@ final class aih_ucenter_sync {
 	public static function continueFlow(): void {
 		header('Cache-Control: no-store');
 		header('Referrer-Policy: no-referrer');
-		if(!getglobal('config/security/authkey')) {
+		loaducenter();
+		if(!self::config() || UC_STANDALONE || !getglobal('config/security/authkey')) {
 			self::denied();
 		}
 		$token = getglobal(self::COOKIE, 'cookie');
@@ -170,18 +172,15 @@ final class aih_ucenter_sync {
 		$active = (int)getglobal('uid');
 		if($action === 'synlogin') {
 			$uid = self::positiveInt($message['uid'] ?? null);
-			$forumUid = $uid ? self::forumUid($uid, $config) : 0;
-			if(!$forumUid || ($active && $active !== $forumUid)) {
+			if(!$uid || ($active && $active !== $uid)) {
 				self::declineLogin($origin, $path);
 			}
-			$member = getuserbyuid($forumUid, 1);
+			$member = getuserbyuid($uid, 1);
 			if($member && !self::loginAllowed($member)) {
 				self::declineLogin($origin, $path);
 			}
 			self::claim($code);
-			if($config['identity'] === 'shared_uid') {
-				$member = self::syncSharedMember($uid, $member);
-			}
+			$member = self::syncSharedMember($uid, $member);
 			if(!$member || !self::loginAllowed($member)) {
 				self::declineLogin($origin, $path);
 			}
@@ -190,7 +189,7 @@ final class aih_ucenter_sync {
 			}
 		} elseif($action === 'synlogout') {
 			self::claim($code);
-			if($active && self::ucUid($active, $config)) {
+			if($active) {
 				clearcookies();
 			}
 		} else {
@@ -257,20 +256,6 @@ final class aih_ucenter_sync {
 		}
 		C::t($table)->clear_cache($uid);
 		return C::t($table)->fetch($uid, true);
-	}
-
-	private static function ucUid(int $uid, array $config): int {
-		if($config['identity'] === 'bound') {
-			return (int)(table_common_member_account::t()->fetch_by_uid($uid, account::aType_ucenter)['account'] ?? 0);
-		}
-		return $config['identity'] === 'shared_uid' && !UC_STANDALONE ? $uid : 0;
-	}
-
-	private static function forumUid(int $uid, array $config): int {
-		if($config['identity'] === 'bound') {
-			return (int)(table_common_member_account::t()->fetch_by_account($uid, account::aType_ucenter)['uid'] ?? 0);
-		}
-		return $config['identity'] === 'shared_uid' && !UC_STANDALONE ? $uid : 0;
 	}
 
 	private static function scripts(array $config, ?int $uid): string {
